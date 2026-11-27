@@ -49,10 +49,10 @@
       ;; :request-params '(:reasoning (:effort "high"))
       ;; none, low, medium (the default), high, xhigh, and max
       :request-params '(:reasoning (:effort "xhigh"))
-      :models '(gpt-6-astra
-                gpt-6.2-astra
+      :models '(gpt-6.2-sol
                 gpt-6.1-sol
-                gpt-6.2-sol
+                gpt-6-astra
+                gpt-6.2-astra
                 ))
 
     ;; Swedish AI provider
@@ -84,10 +84,6 @@
              (auth-source-pick-first-password
               :host "api.anthropic.com"
               :user "apikey")))
-    
-    ;; Default model
-    (setq gptel-backend (gptel-get-backend "Copilot")
-          gptel-model 'claude-opus-5.5)
 
     ;; Model/backend and parameter changes affect only the current buffer.
     (with-eval-after-load 'gptel-transient
