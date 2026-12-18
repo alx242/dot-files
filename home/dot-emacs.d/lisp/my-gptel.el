@@ -32,28 +32,19 @@
     ;; markdown mode left a bunch of ugly meta-comments that did not collapse
     (setq gptel-default-mode 'org-mode)
 
-    ;; Simple English directive, the condensed standalone prompt from
-    ;; https://github.com/AminBlg/SimpleEnglish (prompts/system-prompt.md).
-    ;; Select it with `gptel-menu' or `gptel-system-prompt' (C-c <RET> s).
-    (let ((file (expand-file-name "prompts/simple-english.md"
-                                  user-emacs-directory)))
-      (when (file-readable-p file)
-        (setf (alist-get 'simple-english gptel-directives)
-              (with-temp-buffer
-                (insert-file-contents file)
-                (buffer-string)))))
-
     ;; OpenAI
     (gptel-make-openai-oauth "Codex"
       :stream t
       ;; :request-params '(:reasoning (:effort "high"))
       ;; none, low, medium (the default), high, xhigh, and max
       :request-params '(:reasoning (:effort "xhigh"))
-      :models '(gpt-6.2-sol
-                gpt-6.1-sol
-                gpt-6-astra
-                gpt-6.2-astra
-                ))
+      ;; :models '(gpt-6.2-sol
+      ;;           gpt-6.1-terra
+      ;;           gpt-6.1-sol
+      ;;           gpt-6-astra
+      ;;           gpt-6.2-astra
+      ;;           )
+      )
 
     ;; Swedish AI provider
     (gptel-make-openai "BergetAI"

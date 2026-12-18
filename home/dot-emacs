@@ -47,6 +47,69 @@
     :config
     (global-kkp-mode 1))
 
+;; News
+(use-package elfeed
+    :defer t
+    :load elfeed-protocol
+    :custom
+    (elfeed-use-curl t)
+    (elfeed-search-sort-function '(elfeed-search-group-by-feed nil))
+    :config
+    (setq elfeed-feeds
+          '(("freshrss+https://alex@rss.xalx.net"
+             :api-url "https://rss.xalx.net/api/greader.php"
+             :use-authinfo t))))
+
+(use-package elfeed-protocol
+    :defer t
+    :after elfeed
+    :custom
+    (elfeed-protocol-enabled-protocols '(freshrss))
+    :config
+    (elfeed-protocol-enable))
+
+(use-package elfeed-protocol-freshrss
+    :defer t
+    :after elfeed
+    :config
+    (elfeed-protocol-freshrss-register-protocol))
+
+(use-package elfeed-summary
+    :defer t
+    :ensure t
+    :after elfeed
+    :config
+    (defun my/elfeed-summary-update-categories (&rest _)
+      "Build summary searches from FreshRSS folder metadata."
+      (elfeed-db-ensure)
+      (let (folders)
+        (maphash
+         (lambda (_id feed)
+           (dolist (folder (elfeed-meta feed :freshrss.folders))
+             (cl-pushnew folder folders :test #'equal)))
+         elfeed-db-feeds)
+        (setq folders
+              (sort folders
+                    (lambda (a b)
+                      (string-lessp (symbol-name a) (symbol-name b)))))
+        (setq elfeed-summary-settings
+              `((group
+                 (:title . "FreshRSS categories")
+                 (:elements
+                  ,@(mapcar
+                     (lambda (folder)
+                       `(search
+                         (:title . ,(symbol-name folder))
+                         (:filter . ,(concat "@6-months-ago +"
+                                             (symbol-name folder)))))
+                     folders)))
+                (group
+                 (:title . "All feeds")
+                 (:elements (query . :all)))))))
+
+    (advice-add 'elfeed-summary--get-data
+                :before #'my/elfeed-summary-update-categories))
+
 ;; Use a slimmer vertical bar in tty emacs
 (set-display-table-slot standard-display-table 'vertical-border ?\u2502)
 (set-face-foreground 'vertical-border "gray30")
@@ -271,7 +334,7 @@ Splits the root window so a new session cannot replace another window."
 ;; Any selection when using ghostel is copied to the kill-ring
 (add-hook 'ghostel-mode-hook
           (lambda ()
-            (pixel-scroll-precision-mode 0)
+            ;(pixel-scroll-precision-mode 0)
             ;; Allow clickable links
             (goto-address-mode t)
             (setq-local mouse-drag-copy-region t)))
@@ -301,20 +364,6 @@ If the tab has other windows, or it is the last tab, nothing is done."
   (define-key ghostel-readonly-mode-map [down-mouse-1] 'mouse-drag-region)
   (define-key ghostel-readonly-mode-map [mouse-1] 'mouse-set-point)
   (define-key ghostel-readonly-mode-map [drag-mouse-1] 'mouse-set-region))
-
-;; (defun my-resize-non-term-windows-to-80 ()
-;;   "Resize non-terminal windows to 80 columns.
-;; Terminal-like windows (ghostel/vterm/gptel) are left untouched and
-;; absorb the remaining horizontal space."
-;;   (interactive)
-;;   (let ((target-width 80))
-;;     (dolist (window (window-list))
-;;       (with-current-buffer (window-buffer window)
-;;         (unless (or (derived-mode-p 'ghostel-mode 'vterm-mode)
-;;                     (bound-and-true-p gptel-mode))
-;;           (let ((delta (- target-width (window-width window))))
-;;             (unless (zerop delta)
-;;               (ignore-errors (window-resize window delta t)))))))))
 
 ;; Convert region
 (defun dos2unix-region (start end)
